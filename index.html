@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadora Completa de Compatibilidad Horaria, Descansos y Sueldo Neto</title>
+  <meta name="description" content="Calcula tus horas semanales, verifica el descanso legal de 12 horas entre jornadas y estima tu sueldo neto con uno o dos pagadores en España.">
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --green-bg: #dcfce7;
+      --green-text: #166534;
+      --yellow-bg: #fef9c3;
+      --yellow-text: #854d0e;
+      --red-bg: #fee2e2;
+      --red-text: #991b1b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; padding: 1rem; }
+    .container { max-width: 880px; margin: 0 auto; }
+
+    header { text-align: center; margin: 1.5rem 0 2rem; }
+    header h1 { font-size: 1.8rem; line-height: 1.2; margin-bottom: 0.5rem; }
+    header p { color: var(--muted); font-size: 1rem; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+      margin-bottom: 1.5rem;
+    }
+
+    .section-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--primary);
+      font-weight: 700;
+      margin-bottom: 1rem;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 0.35rem;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    @media (max-width: 680px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    .form-group { margin-bottom: 1rem; }
+    label { display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 0.3rem; }
+    input, select {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    input:focus, select:focus { outline: 2px solid var(--primary); border-color: transparent; }
+
+    /* Tabla de cuadrante horario */
+    .schedule-wrapper { overflow-x: auto; margin-top: 0.5rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; min-width: 620px; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.5rem; text-align: center; }
+    th { background: #f8fafc; font-weight: 700; color: #334155; }
+    td:first-child { font-weight: 600; text-align: left; background: #f8fafc; }
+    input[type="time"] { padding: 0.35rem; font-size: 0.85rem; width: auto; }
+
+    .result-box {
+      border-radius: 10px;
+      padding: 1.25rem;
+      margin-top: 1rem;
+    }
+    .status-ok { background: var(--green-bg); color: var(--green-text); border: 1px solid #bbf7d0; }
+    .status-warn { background: var(--yellow-bg); color: var(--yellow-text); border: 1px solid #fef08a; }
+    .status-error { background: var(--red-bg); color: var(--red-text); border: 1px solid #fecaca; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+    @media (max-width: 680px) { .metrics { grid-template-columns: 1fr 1fr; } }
+
+    .metric-item {
+      background: rgba(255,255,255,0.9);
+      padding: 0.85rem 0.5rem;
+      border-radius: 8px;
+      text-align: center;
+      color: var(--text);
+    }
+    .metric-value { font-size: 1.3rem; font-weight: 800; color: var(--primary-dark); }
+    .metric-label { font-size: 0.78rem; color: var(--muted); margin-top: 0.15rem; }
+
+    .tips { margin-top: 1rem; font-size: 0.9rem; padding-left: 1.25rem; }
+    .tips li { margin-bottom: 0.4rem; }
+
+    .btn-row { display: flex; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 0.65rem 1.1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    button:hover { background: var(--primary-dark); }
+    button.secondary { background: #475569; }
+    button.secondary:hover { background: #334155; }
+
+    .seo-content h2 { font-size: 1.25rem; margin: 1.25rem 0 0.5rem; }
+    .seo-content p { color: #334155; margin-bottom: 0.75rem; font-size: 0.95rem; }
+    .disclaimer { font-size: 0.8rem; color: var(--muted); margin-top: 1rem; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Calculadora de Compatibilidad Horaria, Descansos y Sueldo</h1>
+    <p>Analiza tu jornada semanal, comprueba los descansos legales de 12 horas y calcula tu sueldo neto con uno o dos pagadores.</p>
+  </header>
+
+  <main class="card">
+    <div class="section-title">1. Datos Económicos y Contractuales</div>
+    <div class="grid-3">
+      <div class="form-group">
+        <label for="bruto1">Bruto mensual Trabajo 1 (€)</label>
+        <input type="number" id="bruto1" value="450" min="0" step="10">
+      </div>
+      <div class="form-group">
+        <label for="pagas1">Pagas al año (Trabajo 1)</label>
+        <select id="pagas1">
+          <option value="12">12 pagas (extras prorrateadas)</option>
+          <option value="14">14 pagas (2 extras aparte)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="tipo2">Tipo de Segunda Actividad</label>
+        <select id="tipo2">
+          <option value="practicas">Prácticas académicas (FP / Univ.)</option>
+          <option value="contrato">Segundo contrato (Pluriempleo)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="form-group">
+        <label for="bruto2">Bruto / Beca Actividad 2 (€/mes)</label>
+        <input type="number" id="bruto2" value="0" min="0" step="10">
+      </div>
+      <div class="form-group">
+        <label for="irpf">Retención IRPF media (%)</label>
+        <input type="number" id="irpf" value="2" min="0" max="45" step="0.5">
+      </div>
+      <div class="form-group">
+        <label for="margenDesplazamiento">Margen desplazamiento (min)</label>
+        <input type="number" id="margenDesplazamiento" value="30" min="0" max="180" step="5">
+      </div>
+    </div>
+
+    <div class="section-title">2. Cuadrante Semanal (Deja vacío los días libres)</div>
+    <div class="schedule-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Día</th>
+            <th>Trabajo 1 (Entrada - Salida)</th>
+            <th>Actividad 2 (Entrada - Salida)</th>
+            <th>Total Día</th>
+          </tr>
+        </thead>
+        <tbody id="tabla-dias"></tbody>
+      </table>
+    </div>
+
+    <div id="resultado" class="result-box status-ok">
+      <strong id="status-title">✅ Cuadrante compatible</strong>
+      <p id="status-desc" style="font-size: 0.92rem; margin-top: 0.25rem;"></p>
+
+      <div class="metrics">
+        <div class="metric-item">
+          <div class="metric-value" id="total-horas">0 h</div>
+          <div class="metric-label">Horas / semana</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-value" id="horas-margen">40 h</div>
+          <div class="metric-label">Margen hasta 40h</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-value" id="neto-mes">0 €</div>
+          <div class="metric-label">Neto mensual est.</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-value" id="neto-anual">0 €</div>
+          <div class="metric-label">Neto anual est.</div>
+        </div>
+      </div>
+
+      <ul class="tips" id="lista-avisos"></ul>
+
+      <div class="btn-row">
+        <button type="button" onclick="copiarResumen()">📋 Copiar resumen para empresa / tutor</button>
+        <button type="button" class="secondary" onclick="cargarEjemplo()">🔄 Cargar ejemplo típico (10.5h + Prácticas)</button>
+      </div>
+    </div>
+    <p class="disclaimer">* Estimación orientativa basada en la normativa general española (tope ordinario de 40h/semana, descanso mínimo de 12h entre jornadas y cotización estándar aproximada del 6,47 % en contratos laborales). Consulta tu convenio colectivo o normativa de prácticas.</p>
+  </main>
+
+  <section class="card seo-content">
+    <h2>¿Cómo calcular si me da tiempo entre las prácticas y el trabajo?</h2>
+    <p>Además de no superar las <strong>40 horas semanales</strong>, el punto crítico al compaginar dos actividades es el tiempo de desplazamiento y el <strong>descanso mínimo de 12 horas entre jornadas</strong>. Esta herramienta analiza el hueco exacto entre el final de tu turno de tarde/noche y el inicio de tu jornada de la mañana siguiente.</p>
+
+    <h2>Qué tener en cuenta si tienes dos pagadores</h2>
+    <p>Si tanto tu trabajo principal como tus prácticas remuneradas o segundo empleo te pagan sueldo, tendrás <strong>dos pagadores</strong> a efectos de Hacienda. Si tus ingresos anuales totales superan los 15.876 € y del segundo pagador recibes más de 1.500 € al año, estarás obligado a presentar la declaración de la Renta, por lo que conviene revisar tu porcentaje de IRPF.</p>
+  </section>
+</div>
+
+<script>
+  const diasSemana = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+  const tbody = document.getElementById('tabla-dias');
+
+  // Construir filas de lunes a domingo
+  diasSemana.forEach((dia, idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${dia}</td>
+      <td>
+        <input type="time" id="t1_ini_${idx}"> - <input type="time" id="t1_fin_${idx}">
+      </td>
+      <td>
+        <input type="time" id="t2_ini_${idx}"> - <input type="time" id="t2_fin_${idx}">
+      </td>
+      <td id="horas_dia_${idx}" style="font-weight:700;">0.0 h</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // Escuchar cambios en todos los inputs
+  document.querySelectorAll('input, select').forEach(el => {
+    el.addEventListener('input', () => {
+      guardarLocal();
+      calcular();
+    });
+  });
+
+  function horaAMinutos(str) {
+    if (!str) return null;
+    const [h, m] = str.split(':').map(Number);
+    return h * 60 + m;
+  }
+
+  function calcularDuracion(ini, fin) {
+    if (ini === null || fin === null) return 0;
+    let diff = fin - ini;
+    if (diff < 0) diff += 24 * 60; // Turno que cruza medianoche
+    return diff / 60;
+  }
+
+  function calcular() {
+    let totalHoras = 0;
+    const avisos = [];
+    const margenDesp = parseInt(document.getElementById('margenDesplazamiento').value) || 0;
+    let diasLibres = 0;
+    const intervalosPorDia = [];
+
+    for (let i = 0; i < 7; i++) {
+      const t1i = horaAMinutos(document.getElementById(`t1_ini_${i}`).value);
+      const t1f = horaAMinutos(document.getElementById(`t1_fin_${i}`).value);
+      const t2i = horaAMinutos(document.getElementById(`t2_ini_${i}`).value);
+      const t2f = horaAMinutos(document.getElementById(`t2_fin_${i}`).value);
+
+      const h1 = calcularDuracion(t1i, t1f);
+      const h2 = calcularDuracion(t2i, t2f);
+      const hDia = h1 + h2;
+      totalHoras += hDia;
+
+      document.getElementById(`horas_dia_${i}`).textContent = hDia.toFixed(1) + ' h';
+
+      const bloques = [];
+      if (t1i !== null && t1f !== null) bloques.push({ ini: t1i, fin: t1f < t1i ? t1f + 1440 : t1f, nombre: 'Trabajo 1' });
+      if (t2i !== null && t2f !== null) bloques.push({ ini: t2i, fin: t2f < t2i ? t2f + 1440 : t2f, nombre: 'Actividad 2' });
+
+      if (bloques.length === 0) diasLibres++;
+
+      // Comprobar solapamientos o falta de margen desplazamiento en el mismo día
+      if (bloques.length === 2) {
+        bloques.sort((a, b) => a.ini - b.ini);
+        const hueco = bloques[1].ini - bloques[0].fin;
+        if (hueco < 0) {
+          avisos.push(`⛔ <strong>${diasSemana[i]}:</strong> Los horarios se solapan directamente.`);
+        } else if (hueco < margenDesp) {
+          avisos.push(`⚠️ <strong>${diasSemana[i]}:</strong> Solo tienes ${hueco} min entre actividades (menos de los ${margenDesp} min de desplazamiento).`);
+        }
+      }
+
+      intervalosPorDia.push(bloques);
+    }
+
+    // Comprobar descanso de 12 horas entre días consecutivos
+    for (let i = 0; i < 6; i++) {
+      const hoy = intervalosPorDia[i];
+      const manana = intervalosPorDia[i + 1];
+      if (hoy.length > 0 && manana.length > 0) {
+        const ultimoFinHoy = Math.max(...hoy.map(b => b.fin));
+        const primerIniManana = Math.min(...manana.map(b => b.ini)) + 1440;
+        const descansoHoras = (primerIniManana - ultimoFinHoy) / 60;
+        if (descansoHoras < 12) {
+          avisos.push(`⚠️ <strong>${diasSemana[i]} → ${diasSemana[i + 1]}:</strong> Descanso nocturno de <strong>${descansoHoras.toFixed(1)} h</strong> (inferior al mínimo general de 12 h).`);
+        }
+      }
+    }
+
+    if (diasLibres === 0) {
+      avisos.push('⚠️ No tienes ningún día completo libre en la semana (revisa el descanso semanal mínimo de día y medio).');
+    }
+
+    // Cálculos económicos
+    const b1 = parseFloat(document.getElementById('bruto1').value) || 0;
+    const pagas1 = parseInt(document.getElementById('pagas1').value) || 12;
+    const b2 = parseFloat(document.getElementById('bruto2').value) || 0;
+    const tipo2 = document.getElementById('tipo2').value;
+    const irpf = parseFloat(document.getElementById('irpf').value) || 0;
+
+    const ss1 = b1 * 0.0647;
+    const neto1Mes = b1 - ss1 - (b1 * (irpf / 100));
+    const neto1Anual = neto1Mes * pagas1;
+
+    const ss2 = tipo2 === 'contrato' ? (b2 * 0.0647) : 0;
+    const neto2Mes = b2 - ss2 - (b2 * (irpf / 100));
+    const neto2Anual = neto2Mes * 12;
+
+    const netoMesTotal = Math.max(0, neto1Mes + neto2Mes);
+    const netoAnualTotal = Math.max(0, neto1Anual + neto2Anual);
+    const margen = 40 - totalHoras;
+
+    document.getElementById('total-horas').textContent = totalHoras.toFixed(1) + ' h';
+    document.getElementById('horas-margen').textContent = (margen >= 0 ? margen.toFixed(1) : '0') + ' h';
+    document.getElementById('neto-mes').textContent = netoMesTotal.toFixed(0) + ' €';
+    document.getElementById('neto-anual').textContent = netoAnualTotal.toFixed(0) + ' €';
+
+    // Semáforo
+    const box = document.getElementById('resultado');
+    const title = document.getElementById('status-title');
+    const desc = document.getElementById('status-desc');
+    box.className = 'result-box';
+
+    const haySolape = avisos.some(a => a.includes('⛔'));
+    if (totalHoras > 40 || haySolape) {
+      box.classList.add('status-error');
+      title.textContent = '⛔ Cuadrante incompatible o por encima de 40 horas';
+      desc.textContent = totalHoras > 40
+        ? `Sumas ${totalHoras.toFixed(1)} horas semanales (te pasas por ${(totalHoras - 40).toFixed(1)} h).`
+        : 'Existen solapamientos horarios directos entre ambas actividades.';
+    } else if (totalHoras > 38 || avisos.length > 0) {
+      box.classList.add('status-warn');
+      title.textContent = '⚠️ Viable con advertencias de descanso o margen';
+      desc.textContent = `Sumas ${totalHoras.toFixed(1)} horas semanales, pero revisa los avisos detallados abajo.`;
+    } else {
+      box.classList.add('status-ok');
+      title.textContent = '✅ Cuadrante compatible y equilibrado';
+      desc.textContent = `Sumas ${totalHoras.toFixed(1)} horas semanales con un margen de ${margen.toFixed(1)} h respecto al tope de 40 horas.`;
+    }
+
+    if (tipo2 === 'contrato' && b1 > 0 && b2 > 0) {
+      avisos.push('💶 <strong>Dos pagadores:</strong> Si superas 15.876 € brutos anuales y el segundo pagador supera 1.500 €, tendrás obligación de hacer la Renta.');
+    }
+
+    const lista = document.getElementById('lista-avisos');
+    lista.innerHTML = '';
+    avisos.forEach(txt => {
+      const li = document.createElement('li');
+      li.innerHTML = txt;
+      lista.appendChild(li);
+    });
+  }
+
+  function cargarEjemplo() {
+    // Ejemplo: Prácticas L-V de 08:30 a 14:00 (27.5h) + Trabajo parcial V-S-D (10.5h)
+    for (let i = 0; i < 7; i++) {
+      document.getElementById(`t1_ini_${i}`).value = '';
+      document.getElementById(`t1_fin_${i}`).value = '';
+      document.getElementById(`t2_ini_${i}`).value = i < 5 ? '08:30' : '';
+      document.getElementById(`t2_fin_${i}`).value = i < 5 ? '14:00' : '';
+    }
+    // Trabajo parcial viernes tarde, sábado y domingo
+    document.getElementById('t1_ini_4').value = '17:00'; document.getElementById('t1_fin_4').value = '20:30';
+    document.getElementById('t1_ini_5').value = '10:00'; document.getElementById('t1_fin_5').value = '13:30';
+    document.getElementById('t1_ini_6').value = '10:00'; document.getElementById('t1_fin_6').value = '13:30';
+
+    document.getElementById('bruto1').value = 430;
+    document.getElementById('pagas1').value = 12;
+    document.getElementById('tipo2').value = 'practicas';
+    document.getElementById('bruto2').value = 0;
+    guardarLocal();
+    calcular();
+  }
+
+  function copiarResumen() {
+    const totalH = document.getElementById('total-horas').textContent;
+    const netoM = document.getElementById('neto-mes').textContent;
+    let texto = `RESUMEN DE COMPATIBILIDAD HORARIA\n- Total horas semanales: ${totalH} (Límite: 40h)\n- Ingreso neto mensual estimado: ${netoM}\n\nDESGLOSE:\n`;
+    for (let i = 0; i < 7; i++) {
+      const h = document.getElementById(`horas_dia_${i}`).textContent;
+      if (h !== '0.0 h') texto += `• ${diasSemana[i]}: ${h}\n`;
+    }
+    navigator.clipboard.writeText(texto).then(() => alert('Resumen copiado al portapapeles.'));
+  }
+
+  function guardarLocal() {
+    const data = {};
+    document.querySelectorAll('input, select').forEach(el => data[el.id] = el.value);
+    localStorage.setItem('calc_compatibilidad_v1', JSON.stringify(data));
+  }
+
+  function cargarLocal() {
+    const saved = localStorage.getItem('calc_compatibilidad_v1');
+    if (saved) {
+      const data = JSON.parse(saved);
+      Object.keys(data).forEach(k => {
+        const el = document.getElementById(k);
+        if (el) el.value = data[k];
+      });
+      calcular();
+    } else {
+      cargarEjemplo();
+    }
+  }
+
+  cargarLocal();
+</script>
+      <footer style="text-align: center; margin: 2rem 0 1rem; font-size: 0.85rem; color: #64748b;">
+  <a href="aviso-legal.html" style="color: #475569; margin: 0 0.5rem;">Aviso Legal</a> |
+  <a href="privacidad.html" style="color: #475569; margin: 0 0.5rem;">Política de Privacidad</a> |
+  <a href="cookies.html" style="color: #475569; margin: 0 0.5rem;">Política de Cookies</a> |
+  <a href="#" onclick="abrirConfigCookies(); return false;" style="color: #475569; margin: 0 0.5rem;">Configurar Cookies</a>
+</footer>
+
+<div id="cookie-banner" style="display: none; position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a; color: #f8fafc; padding: 1rem; z-index: 9999; box-shadow: 0 -4px 10px rgba(0,0,0,0.15);">
+  <div style="max-width: 880px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; font-size: 0.88rem;">
+    <p style="margin: 0; flex: 1; min-width: 260px;">
+      Utilizamos cookies técnicas necesarias para guardar tus cálculos en tu navegador y, si lo aceptas, cookies de terceros para mostrar publicidad (Google AdSense) y medir visitas. Más info en nuestra <a href="cookies.html" style="color: #93c5fd; text-decoration: underline;">Política de Cookies</a>.
+    </p>
+    <div style="display: flex; gap: 0.5rem;">
+      <button type="button" onclick="guardarConsentimiento(false)" style="background: #475569; padding: 0.5rem 0.9rem; font-size: 0.85rem;">Solo necesarias</button>
+      <button type="button" onclick="guardarConsentimiento(true)" style="background: #2563eb; padding: 0.5rem 0.9rem; font-size: 0.85rem;">Aceptar todas</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  function comprobarCookies() {
+    const consent = localStorage.getItem('cookie_consent_v1');
+    if (consent === null) {
+      document.getElementById('cookie-banner').style.display = 'block';
+    } else if (consent === 'true') {
+      cargarScriptsPublicidad();
+    }
+  }
+
+  function guardarConsentimiento(aceptado) {
+    localStorage.setItem('cookie_consent_v1', aceptado ? 'true' : 'false');
+    document.getElementById('cookie-banner').style.display = 'none';
+    if (aceptado) cargarScriptsPublicidad();
+  }
+
+  function abrirConfigCookies() {
+    document.getElementById('cookie-banner').style.display = 'block';
+  }
+
+  function cargarScriptsPublicidad() {
+    // Aquí insertarás dinámicamente el script de Google AdSense o Analytics cuando te aprueben la cuenta
+    console.log('Consentimiento aceptado: listo para cargar publicidad y analítica.');
+  }
+
+  comprobarCookies();
+</script>
+
+</body>
+</html>
